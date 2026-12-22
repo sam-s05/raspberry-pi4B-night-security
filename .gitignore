@@ -1,0 +1,24 @@
+# Secrets and runtime state (Pi only)
+.env
+state.json
+media/
+
+# Models
+*.pt
+*_ncnn_model/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Camera test output
+test_frame.jpg
+
+# Logs
+app.log
+app.log.*
+
+# Local development instructions
+AGENTS.md
+CLAUDE.md

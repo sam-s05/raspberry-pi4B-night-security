@@ -1,0 +1,4 @@
+# Code runs on Linux (the Pi): always keep LF line endings
+* text=auto eol=lf
+*.jpg binary
+*.png binary

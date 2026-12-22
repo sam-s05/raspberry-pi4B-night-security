@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e13">
+  <title>Night Security</title>
+  <style>
+    :root {
+      --bg: #0b0e13; --panel: #131821; --panel-2: #1a202b; --line: #252d3a;
+      --text: #e7eaf0; --muted: #8a93a3; --blue: #5aa9ff;
+      --red: #ff3b3b; --red-dim: #4a1518; --green: #2fd27a; --amber: #ffb340;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+           font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:disabled { opacity: 0.45; cursor: default; }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ---- Header ---- */
+    header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+             padding: 14px 24px; border-bottom: 1px solid var(--line);
+             background: linear-gradient(#11161f, var(--bg)); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+            background: var(--panel-2); border: 1px solid var(--line); }
+    .logo svg { width: 20px; height: 20px; }
+    h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; }
+    .sub { color: var(--muted); font-size: 0.8rem; }
+    .controls { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+
+    /* Armed badge: glowing, pulsing red when armed; quiet green when disarmed */
+    #state { display: inline-flex; align-items: center; gap: 10px; min-width: 10.5em;
+             justify-content: center; padding: 9px 18px; border-radius: 999px;
+             font-weight: 800; letter-spacing: 0.12em; font-size: 1.05rem;
+             background: var(--panel-2); color: var(--muted); border: 1px solid var(--line);
+             transition: background 0.3s, color 0.3s, border-color 0.3s; }
+    #state::before { content: ""; width: 10px; height: 10px; border-radius: 50%;
+                     background: currentColor; }
+    #state.armed { background: var(--red); color: #fff; border-color: #ff7373;
+                   animation: glow 1.6s ease-in-out infinite; }
+    #state.armed::before { background: #fff; animation: blink 1.6s ease-in-out infinite; }
+    #state.disarmed { background: rgba(47, 210, 122, 0.1); color: var(--green);
+                      border-color: rgba(47, 210, 122, 0.4); }
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 8px 1px rgba(255, 59, 59, 0.55), 0 0 0 0 rgba(255, 59, 59, 0.4); }
+      50%      { box-shadow: 0 0 26px 6px rgba(255, 59, 59, 0.75), 0 0 0 6px rgba(255, 59, 59, 0.12); }
+    }
+    @keyframes blink { 50% { opacity: 0.35; } }
+
+    .btn { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line);
+           background: var(--panel-2); font-weight: 600; transition: background 0.15s, border-color 0.15s; }
+    .btn:hover:not(:disabled) { background: #232a37; }
+    #toggle { min-width: 9.5em; }
+    #toggle.arm { border-color: var(--red); color: #ff8a8a; }
+    #toggle.arm:hover:not(:disabled) { background: var(--red-dim); }
+    #toggle.disarm { border-color: rgba(47, 210, 122, 0.6); color: var(--green); }
+    .btn.danger { color: #ff8a8a; }
+    .btn.danger:hover:not(:disabled) { background: var(--red-dim); border-color: var(--red); }
+    .btn.solid-danger { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn.solid-danger:hover:not(:disabled) { background: #e22d2d; }
+    .btn.small { padding: 6px 12px; font-size: 0.85rem; }
+
+    /* ---- Status bar ---- */
+    #statusbar { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 24px;
+                 border-bottom: 1px solid var(--line); background: #0e1219; }
+    .chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 10px;
+            border-radius: 999px; background: var(--panel); border: 1px solid var(--line);
+            font-size: 0.8rem; white-space: nowrap; }
+    .chip .k { color: var(--muted); }
+    .chip .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .chip.warm .v { color: var(--amber); }
+    .chip.hot { border-color: var(--red); }
+    .chip.hot .v { color: var(--red); }
+    #conn { margin-left: auto; }
+    #conn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+                 align-self: center; }
+    #conn.offline .dot { background: var(--red); }
+    #conn.offline .v { color: var(--red); }
+
+    /* ---- Layout ---- */
+    main { display: grid; gap: 20px; padding: 20px 24px 40px; max-width: 1440px; margin: 0 auto;
+           grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+    .panel-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+                  border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin: 0; font-size: 0.95rem; }
+    .count { font-size: 0.75rem; color: var(--muted); background: var(--panel-2);
+             padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
+    .panel-head .btn { margin-left: auto; }
+
+    /* Live stream */
+    .live { padding: 10px; }
+    .frame { position: relative; border-radius: 8px; overflow: hidden; background: #000;
+             outline: 2px solid transparent; transition: outline-color 0.3s, box-shadow 0.3s; }
+    .frame img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+    body.is-armed .frame { outline-color: var(--red); box-shadow: 0 0 28px rgba(255, 59, 59, 0.3); }
+    .live-tag { position: absolute; top: 10px; left: 10px; display: flex; align-items: center;
+                gap: 6px; padding: 3px 9px; border-radius: 6px; font-size: 0.72rem;
+                font-weight: 800; letter-spacing: 0.1em; background: rgba(0, 0, 0, 0.6); }
+    .live-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%;
+                        background: var(--red); animation: blink 1.2s infinite; }
+
+    /* Event cards */
+    #events { display: flex; flex-direction: column; gap: 8px; padding: 10px;
+              max-height: calc(100vh - 200px); overflow-y: auto; }
+    .card { position: relative; display: flex; gap: 12px; padding: 8px; border-radius: 10px;
+            background: var(--panel-2); border: 1px solid transparent;
+            transition: border-color 0.15s, background 0.15s; }
+    .card.has-clip { cursor: pointer; }
+    .card.has-clip:hover { border-color: #33507a; background: #1d2431; }
+    .card.new { animation: highlight 5s ease-out; }
+    @keyframes highlight {
+      0%, 30% { border-color: var(--red); background: #2a1519;
+                box-shadow: 0 0 18px rgba(255, 59, 59, 0.45); }
+    }
+    .new-tag { position: absolute; top: 8px; right: 8px; font-size: 0.65rem; font-weight: 800;
+               letter-spacing: 0.08em; padding: 2px 6px; border-radius: 4px;
+               background: var(--red); color: #fff; animation: fade 8s forwards; }
+    @keyframes fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+    .thumb { position: relative; flex-shrink: 0; width: 128px; aspect-ratio: 4 / 3;
+             border-radius: 6px; overflow: hidden; background: #000; }
+    .thumb a { display: block; height: 100%; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .noimg { width: 100%; height: 100%; display: grid; place-items: center;
+             color: var(--muted); font-size: 0.75rem; }
+    .play { position: absolute; inset: 0; margin: auto; width: 34px; height: 34px;
+            border-radius: 50%; background: rgba(0, 0, 0, 0.55); border: 2px solid #fff;
+            display: grid; place-items: center; padding-left: 3px; font-size: 13px; color: #fff; }
+    .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-top: 2px; }
+    .time { font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .date { color: var(--muted); font-size: 0.8rem; }
+    /* Same look as the label drawn on the snapshots: white text on solid purple */
+    .conf { align-self: flex-start; padding: 2px 7px; border-radius: 3px;
+            background: #a000ff; color: #fff; font-size: 0.78rem; font-weight: 600; }
+    .links { display: flex; gap: 12px; font-size: 0.8rem; margin-top: 2px; }
+    .play-link { color: var(--blue); }
+    .pending { color: var(--muted); font-style: italic; }
+    .empty { color: var(--muted); text-align: center; padding: 36px 16px; font-size: 0.9rem; }
+    .error { color: var(--amber); text-align: center; padding: 8px; font-size: 0.85rem;
+             border-bottom: 1px solid var(--line); }
+
+    /* ---- Popups (clip player, confirm) ---- */
+    .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center;
+               justify-content: center; padding: 16px; background: rgba(5, 7, 10, 0.82);
+               backdrop-filter: blur(3px); }
+    .overlay[hidden] { display: none; }
+    .modal { width: min(900px, 100%); background: var(--panel); border: 1px solid var(--line);
+             border-radius: var(--radius); padding: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+    .modal-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+    .modal-bar a { font-size: 0.85rem; }
+    .modal-bar .btn { margin-left: auto; }
+    .modal video { display: block; width: 100%; max-height: 74vh; aspect-ratio: 4 / 3;
+                   background: #000; border-radius: 8px; }
+    .hint { color: var(--muted); font-size: 0.75rem; margin-top: 8px; text-align: right; }
+    .confirm { width: min(420px, 100%); padding: 20px; }
+    .confirm h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    .confirm p { margin: 0 0 18px; color: var(--muted); }
+    .confirm .row { display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* ---- Toasts ---- */
+    #toasts { position: fixed; right: 20px; bottom: 20px; z-index: 30; display: flex;
+              flex-direction: column; gap: 10px; align-items: flex-end; pointer-events: none; }
+    .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px;
+             max-width: 360px; padding: 12px 16px; border-radius: 10px; cursor: pointer;
+             background: var(--panel-2); border: 1px solid var(--line);
+             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); animation: slide-in 0.25s ease-out; }
+    .toast.alert { background: #2a1317; border-color: var(--red);
+                   box-shadow: 0 0 24px rgba(255, 59, 59, 0.4); }
+    .toast.ok { border-color: rgba(47, 210, 122, 0.6); }
+    .toast.bad { border-color: var(--amber); }
+    .toast b { display: block; }
+    .toast small { color: var(--muted); }
+    .toast.out { opacity: 0; transform: translateY(8px); transition: 0.3s; }
+    @keyframes slide-in { from { opacity: 0; transform: translateY(12px); } }
+
+    /* ---- Phone ---- */
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+      #events { max-height: none; }
+    }
+    @media (max-width: 600px) {
+      header { padding: 12px 14px; gap: 12px; }
+      .controls { margin-left: 0; width: 100%; }
+      #state, #toggle { flex: 1; min-width: 0; padding: 12px; }
+      #statusbar { padding: 8px 14px; gap: 6px; }
+      #conn { margin-left: 0; }
+      main { padding: 12px 10px 30px; gap: 12px; }
+      .live { padding: 6px; }
+      .thumb { width: 104px; }
+      #toasts { left: 12px; right: 12px; bottom: 12px; align-items: stretch; }
+      .toast { max-width: none; }
+      .modal { padding: 10px; }
+      .overlay { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#5aa9ff" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/></svg>
+      </div>
+      <div>
+        <h1>Night Security</h1>
+        <div class="sub">Raspberry Pi intruder detection</div>
+      </div>
+    </div>
+    <div class="controls">
+      <span id="state">&hellip;</span>
+      <button id="toggle" class="btn" disabled>&hellip;</button>
+    </div>
+  </header>
+
+  <!-- Status bar: filled from /api/status every 3 s -->
+  <div id="statusbar">
+    <span class="chip"><span class="k">Detect</span><span class="v" id="s-detect">&ndash;</span></span>
+    <span class="chip"><span class="k">Stream</span><span class="v" id="s-stream">&ndash;</span></span>
+    <span class="chip" id="c-temp"><span class="k">CPU</span><span class="v" id="s-temp">&ndash;</span></span>
+    <span class="chip" id="c-disk"><span class="k">Disk free</span><span class="v" id="s-disk">&ndash;</span></span>
+    <span class="chip"><span class="k">Media</span><span class="v" id="s-media">&ndash;</span></span>
+    <span class="chip"><span class="k">RAM</span><span class="v" id="s-ram">&ndash;</span></span>
+    <span class="chip" id="conn"><span class="dot"></span><span class="v" id="s-conn">connecting</span></span>
+  </div>
+
+  <main>
+    <section class="panel">
+      <div class="panel-head"><h2>Live camera</h2></div>
+      <div class="live">
+        <div class="frame">
+          <img src="{{ url_for('stream') }}" alt="Live camera stream">
+          <span class="live-tag">LIVE</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Events</h2> <span class="count" id="count">0</span>
+        <button id="clear" class="btn small danger" disabled>Clear log</button>
+      </div>
+      <div id="error" class="error" hidden>Lost connection to the Pi, retrying&hellip;</div>
+      <div id="events"><div class="empty">Loading&hellip;</div></div>
+    </section>
+  </main>
+
+  <!-- Clip player: opened by clicking an event card that has a clip -->
+  <div id="player" class="overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="player-title">
+      <div class="modal-bar">
+        <strong id="player-title"></strong>
+        <a id="player-snapshot" target="_blank">snapshot</a>
+        <a id="player-download" download>download clip</a>
+        <button id="player-close" class="btn small">Close &times;</button>
+      </div>
+      <video id="player-video" controls playsinline></video>
+      <div class="hint">Esc to close</div>
+    </div>
+  </div>
+
+  <!-- "Clear log" confirm step -->
+  <div id="confirm" class="overlay" hidden>
+    <div class="modal confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h3 id="confirm-title">Clear the event log?</h3>
+      <p id="confirm-text"></p>
+      <div class="row">
+        <button id="confirm-cancel" class="btn">Cancel</button>
+        <button id="confirm-ok" class="btn solid-danger">Delete everything</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+    }
+
+    // ---- Toasts: small pop-ups in the corner that disappear by themselves ----
+    function toast(title, detail = "", kind = "", ms = 5000, onClick = null) {
+      const el = document.createElement("div");
+      el.className = "toast " + kind;
+      el.innerHTML = `<div><b>${escapeHtml(title)}</b>` +
+                     (detail ? `<small>${escapeHtml(detail)}</small>` : "") + `</div>`;
+      const close = () => { el.classList.add("out"); setTimeout(() => el.remove(), 300); };
+      el.addEventListener("click", () => { if (onClick) onClick(); close(); });
+      $("toasts").appendChild(el);
+      setTimeout(close, ms);
+    }
+
+    // ---- Event log: poll every 2 s, redraw only when something changed ----
+    const POLL_MS = 2000;
+    const CLIP_PENDING_MS = 60000;   // a clip is ready ~6-15 s after the event
+    const list = $("events");
+    const eventsById = new Map();
+    let lastSignature = null;
+    let knownIds = null;             // ids already shown (null = first load: no toasts)
+
+    function clipPending(ev) {
+      return !ev.clip && Date.now() - new Date(ev.ts).getTime() < CLIP_PENDING_MS;
+    }
+
+    function timeText(ev) {
+      const when = new Date(ev.ts);  // ts is ISO local time
+      return {
+        time: when.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}),
+        date: when.toLocaleDateString([], {weekday: "short", day: "numeric", month: "short"}),
+      };
+    }
+
+    function cardHtml(ev, isNew) {
+      const {time, date} = timeText(ev);
+      const pct = Math.round(ev.confidence * 100);
+      let thumb = ev.thumbnail
+        ? `<img src="/media/${escapeHtml(ev.thumbnail)}" alt="Event ${ev.id}" loading="lazy">`
+        : `<div class="noimg">no image</div>`;
+      if (ev.clip) thumb += `<span class="play">&#9654;</span>`;
+      else if (ev.snapshot) thumb = `<a href="/media/${escapeHtml(ev.snapshot)}" target="_blank">${thumb}</a>`;
+
+      const links = [];
+      if (ev.clip) links.push(`<span class="play-link">&#9654; Play clip</span>`);
+      else if (clipPending(ev)) links.push(`<span class="pending">recording clip&hellip;</span>`);
+      if (ev.snapshot) links.push(`<a href="/media/${escapeHtml(ev.snapshot)}" target="_blank">Snapshot</a>`);
+
+      const classes = "card" + (isNew ? " new" : "") + (ev.clip ? " has-clip" : "");
+      return `<div class="${classes}" data-id="${ev.id}">
+        <div class="thumb">${thumb}</div>
+        <div class="info">
+          <span class="time">${time}</span>
+          <span class="date">${date} &middot; #${ev.id}</span>
+          <span class="conf">Person (${pct}% confidence)</span>
+          <span class="links">${links.join("")}</span>
+        </div>
+        ${isNew ? '<span class="new-tag">NEW</span>' : ""}
+      </div>`;
+    }
+
+    function render(events) {
+      const newOnes = knownIds === null ? [] : events.filter(ev => !knownIds.has(ev.id));
+      const newIds = new Set(newOnes.map(ev => ev.id));
+      $("count").textContent = events.length;
+      $("clear").disabled = events.length === 0;
+      list.innerHTML = events.length === 0
+        ? '<div class="empty">No events yet. Arm the system to start watching.</div>'
+        : events.map(ev => cardHtml(ev, newIds.has(ev.id))).join("");
+      knownIds = new Set(events.map(ev => ev.id));
+      eventsById.clear();
+      events.forEach(ev => eventsById.set(ev.id, ev));
+
+      if (newOnes.length > 0) {
+        const ev = newOnes[0];       // newest first
+        const more = newOnes.length > 1 ? ` (+${newOnes.length - 1} more)` : "";
+        toast("Person detected", `${timeText(ev).time} · ${Math.round(ev.confidence * 100)}%${more}`,
+              "alert", 8000, () => list.querySelector(`[data-id="${ev.id}"]`)
+                                        ?.scrollIntoView({behavior: "smooth", block: "center"}));
+      }
+    }
+
+    async function loadEvents() {
+      try {
+        const resp = await fetch("/api/events?limit=50", {cache: "no-store"});
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const events = await resp.json();
+        $("error").hidden = true;
+        // Redraw only if ids, clips or "recording clip..." labels changed (no flicker)
+        const signature = events.map(ev =>
+          ev.id + ":" + (ev.clip || (clipPending(ev) ? "pending" : ""))).join(",");
+        if (signature !== lastSignature) {
+          lastSignature = signature;
+          render(events);
+        }
+      } catch (err) {
+        $("error").hidden = false;
+      }
+    }
+
+    async function pollEvents() {
+      await loadEvents();
+      setTimeout(pollEvents, POLL_MS);
+    }
+    pollEvents();
+
+    // ---- Clip player ----
+    const player = $("player");
+    const video = $("player-video");
+    let focusBeforePopup = null;
+
+    function openPlayer(ev) {
+      const {time, date} = timeText(ev);
+      $("player-title").textContent = `Event #${ev.id} · ${date} ${time}`;
+      const snap = $("player-snapshot");
+      snap.hidden = !ev.snapshot;
+      if (ev.snapshot) {
+        snap.href = "/media/" + ev.snapshot;
+        video.poster = "/media/" + ev.snapshot;
+      } else {
+        video.removeAttribute("poster");
+      }
+      $("player-download").href = "/media/" + ev.clip;
+      video.src = "/media/" + ev.clip;
+      focusBeforePopup = document.activeElement;
+      player.hidden = false;
+      $("player-close").focus();
+      video.play().catch(() => {});   // autoplay may be blocked; the controls still work
+    }
+
+    function closePlayer() {
+      if (player.hidden) return;
+      video.pause();
+      video.removeAttribute("src");   // stop downloading the clip
+      video.load();
+      player.hidden = true;
+      focusBeforePopup?.focus?.();
+    }
+
+    // One click handler on the list, so it keeps working after every redraw
+    list.addEventListener("click", e => {
+      const card = e.target.closest(".card.has-clip");
+      if (!card || e.target.closest("a")) return;   // let the snapshot link work
+      const ev = eventsById.get(Number(card.dataset.id));
+      if (ev && ev.clip) openPlayer(ev);
+    });
+    $("player-close").addEventListener("click", closePlayer);
+    player.addEventListener("click", e => { if (e.target === player) closePlayer(); });
+
+    // ---- "Clear log" with a confirm step ----
+    const confirmBox = $("confirm");
+
+    function openConfirm() {
+      const n = eventsById.size;
+      $("confirm-text").textContent =
+        `This deletes all ${n} event${n === 1 ? "" : "s"} and every snapshot, thumbnail ` +
+        `and clip on the Pi. It can't be undone.`;
+      $("confirm-ok").disabled = false;
+      focusBeforePopup = document.activeElement;
+      confirmBox.hidden = false;
+      $("confirm-cancel").focus();     // the safe choice has focus
+    }
+
+    function closeConfirm() {
+      if (confirmBox.hidden) return;
+      confirmBox.hidden = true;
+      focusBeforePopup?.focus?.();
+    }
+
+    $("clear").addEventListener("click", openConfirm);
+    $("confirm-cancel").addEventListener("click", closeConfirm);
+    confirmBox.addEventListener("click", e => { if (e.target === confirmBox) closeConfirm(); });
+    $("confirm-ok").addEventListener("click", async () => {
+      $("confirm-ok").disabled = true;
+      try {
+        const resp = await fetch("/api/events/clear", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({confirm: true}),
+        });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const {deleted} = await resp.json();
+        closeConfirm();
+        toast("Event log cleared", `${deleted} event${deleted === 1 ? "" : "s"} deleted`, "ok");
+        lastSignature = null;
+        knownIds = null;               // don't toast whatever is left as "new"
+        loadEvents();
+        loadStatus();                  // show the freed disk space
+      } catch (err) {
+        $("confirm-ok").disabled = false;
+        toast("Could not clear the log", err.message, "bad");
+      }
+    });
+
+    // Esc closes the popups. Listening in the capture phase on window means we
+    // see the key before anything else, even when the <video> has focus.
+    window.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      if (!player.hidden || !confirmBox.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        closePlayer();
+        closeConfirm();
+      }
+    }, true);
+
+    // ---- Armed state: poll every 1 s so /arm and /disarm from Telegram show up live ----
+    const STATE_POLL_MS = 1000;
+    const stateBadge = $("state");
+    const toggle = $("toggle");
+    let armed = null;          // null = not known yet (or Pi unreachable)
+    let busy = false;          // a POST /api/arm is in progress
+
+    function showState(value) {
+      armed = value;
+      stateBadge.className = value === null ? "" : (value ? "armed" : "disarmed");
+      stateBadge.textContent = value === null ? "OFFLINE" : (value ? "ARMED" : "DISARMED");
+      document.body.classList.toggle("is-armed", value === true);
+      toggle.className = "btn" + (value === null ? "" : (value ? " disarm" : " arm"));
+      toggle.textContent = value === null ? "..." : (value ? "Disarm system" : "Arm system");
+      toggle.disabled = value === null || busy;
+    }
+
+    async function pollState() {
+      try {
+        const resp = await fetch("/api/state", {cache: "no-store"});
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        if (!busy) showState((await resp.json()).armed);
+      } catch (err) {
+        if (!busy) showState(null);
+      } finally {
+        setTimeout(pollState, STATE_POLL_MS);
+      }
+    }
+
+    toggle.addEventListener("click", async () => {
+      if (armed === null || busy) return;
+      busy = true;
+      toggle.disabled = true;
+      try {
+        const resp = await fetch("/api/arm", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({armed: !armed}),
+        });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        busy = false;
+        const now = (await resp.json()).armed;
+        showState(now);
+        toast(now ? "System armed" : "System disarmed",
+              now ? "Watching for people" : "Not recording events", now ? "alert" : "ok", 3000);
+      } catch (err) {
+        busy = false;
+        showState(armed);
+        toast("Could not change the armed state", err.message, "bad");
+      }
+    });
+
+    pollState();
+
+    // ---- Status bar: FPS, temperature, disk, RAM every 3 s ----
+    const STATUS_POLL_MS = 3000;
+
+    function setChip(id, text) { $(id).textContent = text; }
+
+    async function loadStatus() {
+      try {
+        const resp = await fetch("/api/status", {cache: "no-store"});
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const s = await resp.json();
+        setChip("s-detect", `${s.detect_fps.toFixed(1)} fps`);
+        setChip("s-stream", `${s.stream_fps.toFixed(1)} fps`);
+        setChip("s-ram", `${s.ram_mb} MB`);
+        if (s.temp_c != null) {
+          setChip("s-temp", `${s.temp_c.toFixed(1)} °C` + (s.hot ? " · slowed" : ""));
+          $("c-temp").className = "chip" + (s.temp_c >= 80 ? " hot" : s.temp_c >= 70 ? " warm" : "");
+        } else {
+          setChip("s-temp", "n/a");
+        }
+        if (s.free_gb != null) {
+          setChip("s-disk", `${s.free_gb.toFixed(1)} GB (${Math.round(100 - s.used_pct)}%)`);
+          setChip("s-media", `${s.media_gb.toFixed(2)} GB`);
+          $("c-disk").className = "chip" + (s.free_gb < 0.5 ? " hot" : s.free_gb < 2 ? " warm" : "");
+        }
+        $("conn").className = "chip";
+        setChip("s-conn", "online");
+      } catch (err) {
+        $("conn").className = "chip offline";
+        setChip("s-conn", "offline");
+      }
+    }
+
+    async function pollStatus() {
+      await loadStatus();
+      setTimeout(pollStatus, STATUS_POLL_MS);
+    }
+    pollStatus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Substitute @USER@ and @HOME@ before installing (see README).
+[Unit]
+Description=Night Security (YOLO intruder detection + dashboard + Telegram)
+After=network.target
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@HOME@/night_security
+ExecStart=@HOME@/night_security/.venv/bin/python main.py
+Environment=PYTHONUNBUFFERED=1
+# Restart after a crash or a dead worker thread (main.py exits with 1), not after a clean stop
+Restart=on-failure
+RestartSec=5
+# main.py treats SIGTERM like Ctrl+C and shuts its threads down cleanly
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

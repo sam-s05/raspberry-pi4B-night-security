@@ -1,0 +1,24 @@
+# Night Security - Raspberry Pi 4 (aarch64), Python 3.13
+#
+# Install on the Pi (in ~/night_security):
+#   python3 -m venv .venv
+#   .venv/bin/pip install -r requirements.txt
+#   # ultralytics pulls in the GUI opencv-python, which clashes with the headless build:
+#   .venv/bin/pip uninstall -y opencv-python opencv-python-headless
+#   .venv/bin/pip install --no-deps opencv-python-headless==5.1.0.95
+#   .venv/bin/pip cache purge
+
+# CPU-only torch wheels (never CUDA)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+
+ultralytics==8.4.218
+ncnn==1.0.20261020
+pnnx==20260526
+opencv-python-headless==5.1.0.95
+numpy==2.5.4
+psutil==7.2.2
+flask==3.1.3
+requests==2.34.2
+python-dotenv==1.2.4
