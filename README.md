@@ -2,7 +2,7 @@
 
 I built a camera system that sends me a Telegram alert when someone walks into a room. I wanted to see **what happened before the alert**, so each recording starts five seconds before the detection and ends five seconds after it.
 
-I built this with a teammate for an ECE course. We used a Logitech C270 webcam and a Raspberry Pi 4 with **2 GB of RAM**. On that setup, the app used about **430 MB of RAM** and ran person detection at **5 frames per second**.
+I built this for an ECE course. I used a Logitech C270 webcam and a Raspberry Pi 4 with **2 GB of RAM**. On that setup, the app used about **430 MB of RAM** and ran person detection at **5 frames per second**.
 
 ## How it works
 
