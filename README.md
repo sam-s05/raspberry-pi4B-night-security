@@ -2,6 +2,8 @@
 
 I built a camera system that sends me a Telegram alert when someone walks into a room. I wanted to see **what happened before the alert**, so each recording starts five seconds before the detection and ends five seconds after it.
 
+![Night Security dashboard with the live feed, arm button, system stats, and event log](docs/images/dashboard.png)
+
 I built this for an ECE course. I used a Logitech C270 webcam and a Raspberry Pi 4 with **2 GB of RAM**. On that setup, the app used about **430 MB of RAM** and ran person detection at **5 frames per second**.
 
 ## How it works
@@ -9,6 +11,21 @@ I built this for an ECE course. I used a Logitech C270 webcam and a Raspberry Pi
 1. I arm the system from a Flask dashboard or by sending `/arm` to my Telegram bot. The dashboard shows the live feed with bounding boxes, detection speed, CPU temperature, and free disk space.
 2. YOLO11n looks for people locally on the Pi. I set a 50% confidence threshold and require five consecutive detections before triggering an alert. A 30-second cooldown limits repeat alerts.
 3. The Pi saves a snapshot and thumbnail, logs the event in SQLite, and sends me the photo. FFmpeg encodes the 10-second clip in the background. I can play it from the event log or watch it in Telegram.
+
+<p align="center">
+  <img src="docs/images/detection.png" width="560" alt="YOLO11n detecting a person with 89% confidence">
+</p>
+
+| Telegram alert | Bot commands | My hardware |
+|:---:|:---:|:---:|
+| <img src="docs/images/telegram-alert.png" width="210" alt="Photo alert and video clip in Telegram"> | <img src="docs/images/telegram-commands.png" width="210" alt="System status and live snapshot from the bot"> | <img src="docs/images/hardware.png" width="270" alt="My Raspberry Pi 4 and Logitech C270 webcam"> |
+
+<details>
+<summary>How I connected the camera, Pi, laptop, and phone</summary>
+
+![USB camera connected to the Pi, Ethernet to the laptop, and a Wi-Fi hotspot for Telegram](docs/images/connections.png)
+
+</details>
 
 ## What I learned
 
